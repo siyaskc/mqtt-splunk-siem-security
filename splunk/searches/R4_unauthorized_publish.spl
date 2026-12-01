@@ -1,0 +1,9 @@
+index=mqtt "Received PUBLISH"
+| rex field=_raw "Received PUBLISH from (?<clientid>\S+).*'(?<topic>[^']+)'"
+| where NOT (topic="home/sensor/temp" OR topic="home/sensor/hum" OR like(topic,"home/actuator/%"))
+| bin _time span=1m
+| stats count AS unusual_pub_count values(clientid) AS clients by _time topic
+| where unusual_pub_count > 0
+| eval rule="R4_unauth_pub", severity="medium", description="publish to non-whitelisted topic"
+| table _time topic unusual_pub_count clients rule severity description
+| collect index=alerts sourcetype=alert:mqtt

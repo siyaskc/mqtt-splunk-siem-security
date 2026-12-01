@@ -1,0 +1,8 @@
+index="mqtt" "Received PUBLISH"
+| rex field=_raw "Received PUBLISH from (?<client_id>\S+).*'(?<topic>[^']+)'"
+| bin _time span=10s
+| stats count AS pub_count by _time, topic
+| where pub_count > 200
+| eval rule_id="R2_topic_flood", severity="high", description="high publish rate to topic"
+| table _time topic pub_count rule_id severity description
+| collect index=alerts sourcetype=alert:mqtt

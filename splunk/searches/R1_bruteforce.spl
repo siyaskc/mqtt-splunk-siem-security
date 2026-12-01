@@ -1,0 +1,8 @@
+index=mqtt ("Connection refused" OR "AUTHENTICATION FAILED" OR "New client connected")
+| rex field=_raw "from (?<src_ip>\S+).*as (?<clientid>\S+)"
+| bin _time span=1m
+| stats count AS events dc(clientid) AS unique_clientids by _time, src_ip
+| where events > 50 OR unique_clientids > 20
+| eval rule="R1_bruteforce", severity="high", description="many connects / many clientIDs from same src_ip"
+| table _time src_ip events unique_clientids rule severity description
+| collect index=alerts sourcetype=alert:mqtt

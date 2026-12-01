@@ -1,0 +1,5 @@
+index=mqtt "Received PUBLISH"
+| rex field=_raw "Received PUBLISH from (?<client_id>\S+).*'(?<topic>[^']+)'"
+| bin _time span=1m
+| stats count AS per_min by client_id
+| stats avg(per_min) as baseline_rate stdev(per_min) as baseline_std by client_id

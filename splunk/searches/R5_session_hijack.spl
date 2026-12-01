@@ -1,0 +1,7 @@
+index=mqtt "New client connected"
+| rex field=_raw "from (?<src_ip>\S+) as (?<client_id>\S+)"
+| stats values(src_ip) AS src_ips count AS conn_count by client_id
+| where mvcount(src_ips) > 1
+| eval rule_id="R5_session_hijack", severity="high", description="same client_id observed from >1 src_ip"
+| table client_id src_ips conn_count rule_id severity description
+| collect index=alerts sourcetype=alert:mqtt

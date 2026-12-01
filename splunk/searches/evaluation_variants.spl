@@ -1,0 +1,45 @@
+# Simplified searches used by the evaluation protocol (docs/experiment-protocol.md).
+# They run against index=mqtt sourcetype=mqtt_logs and are used for threshold-sensitivity tests.
+# Run one block at a time in Splunk Search. "#" lines are notes, not SPL.
+
+# ---- Brute force (test >3, >5, >10 events per 10 s) ----
+index=mqtt sourcetype=mqtt_logs ("New connection" OR "Client attack_client")
+| bin _time span=10s
+| stats count dc(clientid) as unique_clients by _time host
+| where count > 5 OR unique_clients > 5
+
+# ---- Topic flood (test >50, >100, >200 messages per 10 s) ----
+index=mqtt sourcetype=mqtt_logs "flood/topic"
+| bin _time span=10s
+| stats count as publish_count by _time
+| where publish_count > 100
+
+# ---- Unauthorized topic ----
+index=mqtt sourcetype=mqtt_logs ("restricted/" OR "Denied" OR "denied")
+| table _time host _raw
+
+# ---- Client-ID reuse ----
+index=mqtt sourcetype=mqtt_logs "hijack_client"
+| bin _time span=60s
+| stats count as event_count dc(host) as host_count values(_raw) as evidence by _time
+| where event_count > 1
+
+# ---- Client-ID reuse from multiple source IPs ----
+index=mqtt sourcetype=mqtt_logs "hijack_client"
+| bin _time span=60s
+| rex "New connection from (?<src_ip>\d+\.\d+\.\d+\.\d+)"
+| stats dc(src_ip) as unique_src values(src_ip) as src_list by _time
+| where unique_src > 1
+
+# ---- Low and slow (test z_score > 2, > 3, > 4) ----
+index=mqtt sourcetype=mqtt_logs "slow/topic"
+| bin _time span=60s
+| stats count as slow_count by _time
+| streamstats window=5 avg(slow_count) as avg_rate stdev(slow_count) as sd_rate
+| eval z_score=(slow_count-avg_rate)/sd_rate
+| where z_score > 2 OR slow_count > 20
+
+# ---- Ingestion latency ----
+index=mqtt sourcetype=mqtt_logs
+| eval ingestion_latency=_indextime-_time
+| stats avg(ingestion_latency) as avg_latency_sec, min(ingestion_latency) as min_latency_sec, max(ingestion_latency) as max_latency_sec
