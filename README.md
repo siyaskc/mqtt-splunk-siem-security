@@ -1,82 +1,48 @@
-<img src="https://capsule-render.vercel.app/api?type=waving&height=200&color=0:FF6A00,50:FFB000,100:FFEA00&text=MQTT%20%2B%20Splunk&fontColor=1B140C&fontSize=56&fontAlignY=38&animation=fadeIn&desc=Your%20IoT%20broker%20keeps%20a%20diary.%20Splunk%20reads%20it.&descColor=1B140C&descSize=19&descAlignY=60" width="100%" alt="Gradient wave header for Splunk-Based SIEM Monitoring Framework for MQTT Brokers in IoT Environments"/>
+<div align="center">
+  <img src="./assets/banner.svg" width="100%" alt="MQTT + Splunk SIEM banner"/>
+</div>
 
-<img align="right" src="./assets/readme-hero.svg" width="340" alt="Dark orange and neon yellow SOC scene with IoT sensors feeding an MQTT broker hub and a topic flood alert tile"/>
+<div align="center">
+  <img src="https://img.shields.io/badge/Stack-Splunk_SPL_·_Mosquitto_·_Bash-0F172A?style=for-the-badge&labelColor=0F172A&logo=splunk&logoColor=22D3EE" alt="Tech stack"/>
+  <img src="https://img.shields.io/badge/Detection-Rule--based,_no_ML-0F172A?style=for-the-badge&labelColor=0F172A" alt="Detection"/>
+  <img src="https://img.shields.io/badge/Use-Education_&_research-0F172A?style=for-the-badge&labelColor=0F172A" alt="Use"/>
+</div>
 
-# Splunk-Based SIEM Monitoring Framework for MQTT Brokers in IoT Environments
-
-### Your IoT broker has been writing a diary. Splunk finally reads it.
+<img align="right" src="./assets/readme-hero.svg" width="300" alt="Minimal diagram of IoT nodes around a Mosquitto broker feeding a log pipeline and a topic flood alert"/>
 
 A lightweight, rule-based security monitoring framework that ingests native **Mosquitto** broker logs into **Splunk** and detects MQTT-specific attacks in real time, with no protocol changes, no client changes and no model training.
-
-- 🚨 **Five detections:** brute force (R1), topic flood (R2), unauthorized publish (R4), session hijack (R5), low-and-slow
-- 🧩 **Zero changes:** no protocol changes, no client changes, no model training
-- 📓 **Stock logs only:** native Mosquitto broker logs, parsed with SPL
-- 🔒 **Loopback-only attack scripts:** they refuse to point at anything that isn't your local lab
-
-![Splunk](https://img.shields.io/badge/Splunk_SPL-FF6A00?style=for-the-badge&logo=splunk&logoColor=white)
-![Mosquitto](https://img.shields.io/badge/Mosquitto-3C5280?style=for-the-badge&logo=eclipsemosquitto&logoColor=white)
-![MQTT](https://img.shields.io/badge/MQTT-660066?style=for-the-badge&logo=mqtt&logoColor=white)
-![Bash](https://img.shields.io/badge/Bash-FFEA00?style=for-the-badge&logo=gnubash&logoColor=black)
-![Kali](https://img.shields.io/badge/Kali_%2F_Ubuntu-FFB000?style=for-the-badge&logo=kalilinux&logoColor=black)
-![Rule based](https://img.shields.io/badge/RULE--BASED-NO_ML-FF6A00?style=for-the-badge)
-![Use](https://img.shields.io/badge/USE-EDUCATION_%26_RESEARCH-1B140C?style=for-the-badge)
 
 <br clear="all"/>
 
 ![Methodology workflow](docs/images/methodology-workflow.png)
 
-<div align="center">
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=21&duration=3000&pause=900&color=FFEA00&background=1B140C&center=true&vCenter=true&width=760&height=56&lines=Mosquitto+logs+in%2C+Splunk+alerts+out;Topic+floods%2C+brute+force%2C+session+hijacks;Explainable+detection+with+zero+model+training;SOC+lab+vibes%2C+loopback+only" alt="Animated typing text for mqtt-splunk-siem-security"/>
-</div>
-
 ---
 
-## 🧭 IoT-to-Splunk Architecture
+<h2 align="center">Features</h2>
 
-Everything runs from the log file a stock Mosquitto broker already writes. Splunk watches the file, five SPL searches look for attack patterns, and hits land in a separate alerts index.
+- **Five detections:** brute force (R1), topic flood (R2), unauthorized publish (R4), session hijack (R5), low-and-slow
+- **Zero changes:** no protocol changes, no client changes, no model training
+- **Stock logs only:** native Mosquitto broker logs, parsed with SPL
+- **Loopback-only attack scripts:** they refuse to point at anything that isn't your local lab
+
+<h2 align="center">Architecture</h2>
+
+The broker writes its normal log file, Splunk monitors it into `index=mqtt`, and scheduled SPL searches write findings to `index=alerts` for the analyst.
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#1b140c','primaryTextColor':'#FFE9B8','primaryBorderColor':'#FF6A00','lineColor':'#FFEA00','tertiaryColor':'#0d0905','edgeLabelBackground':'#0d0905','fontFamily':'monospace'}}}%%
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#0f172a','primaryTextColor':'#e5e7eb','primaryBorderColor':'#22d3ee','secondaryColor':'#0f172a','tertiaryColor':'#0b1220','lineColor':'#64748b','edgeLabelBackground':'#0b1220','clusterBkg':'#0b1220','clusterBorder':'#1f2937','fontFamily':'monospace'}}}%%
 flowchart TB
-    PUB["📟 IoT publishers<br/>sensors and traffic generators"] -->|PUBLISH| BRK
-    BRK -->|SUBSCRIBE / deliver| SUB["📱 IoT subscribers<br/>dashboards and actuators"]
-    ATK["🧨 Lab attack scripts<br/>loopback only"] -->|"flood · brute force · hijack"| BRK
-
-    BRK["🦟 Mosquitto broker<br/>log_type all · ACL file"] --> LOG[("📓 mosquitto.log")]
-    LOG -->|"file monitor<br/>inputs.conf"| IDX[("🗄️ Splunk<br/>index=mqtt<br/>sourcetype=mqtt_logs")]
-
-    subgraph SPL["🔍 SPL threat detection"]
-        R1["R1 brute force"]
-        R2["R2 topic flood"]
-        R4["R4 unauthorized publish"]
-        R5["R5 session hijack"]
-        LS["Low and slow baseline"]
-    end
-
-    IDX --> R1
-    IDX --> R2
-    IDX --> R4
-    IDX --> R5
-    IDX --> LS
-    R1 --> ALR[("🚨 index=alerts<br/>sourcetype=alert:mqtt")]
-    R2 --> ALR
-    R4 --> ALR
-    R5 --> ALR
-    LS --> ALR
-    ALR --> SOC["🧑‍💻 Analyst<br/>dashboards and alerts"]
-
-    classDef orange fill:#FF6A00,stroke:#0d0905,color:#0d0905,stroke-width:2px;
-    classDef yellow fill:#FFEA00,stroke:#0d0905,color:#0d0905,stroke-width:2px;
-    classDef dark fill:#1b140c,stroke:#FF6A00,color:#FFE9B8,stroke-width:2px;
-    classDef amber fill:#FFB000,stroke:#0d0905,color:#0d0905,stroke-width:2px;
-    class PUB,SUB,ATK dark;
-    class BRK,LOG orange;
-    class IDX,ALR yellow;
-    class R1,R2,R4,R5,LS amber;
-    class SOC dark;
+    D["IoT devices<br/>sensors · actuators · clients"] --> B["Mosquitto MQTT broker<br/>mosquitto.log"]
+    B --> F["Splunk ingestion<br/>file monitor · index=mqtt"]
+    F --> S["SPL threat detection<br/>threshold · sequence · behaviour"]
+    S --> A["Alerts<br/>index=alerts · dashboards"]
+    classDef core fill:#0f172a,stroke:#22d3ee,stroke-width:2px,color:#e5e7eb;
+    classDef edge fill:#0b1220,stroke:#334155,stroke-width:1.5px,color:#cbd5e1;
+    class S core;
+    class D,B,F,A edge;
 ```
 
-The same flow, drawn as text, is in the **Architecture** section below. Rule IDs follow the lab searches; R3 (behaviour deviation) is covered by the low-and-slow baseline search.
+Details in [`docs/architecture.md`](docs/architecture.md).
 
 ---
 
@@ -93,22 +59,6 @@ MQTT brokers sit at the centre of most IoT deployments, yet their audit logs are
 | R4 | Unauthorized publish | Publish to a topic outside the whitelist |
 | R5 | Session hijacking | Same client ID seen from more than one source IP |
 | Low and slow | Stealthy low-rate publishing | Per-client publish-rate baseline (mean and standard deviation) |
-
-## Architecture
-
-```
-IoT clients / traffic generators
-            |
-     Mosquitto broker  -->  /var/log/mosquitto/mosquitto.log
-            |
-   Splunk file monitor  -->  index=mqtt  (sourcetype=mqtt_logs)
-            |
-   Detection searches (SPL: threshold, sequence, behaviour)
-            |
-   index=alerts  -->  dashboards and alerts for the analyst
-```
-
-Details in [`docs/architecture.md`](docs/architecture.md).
 
 ## MQTT rule setup
 
@@ -129,6 +79,10 @@ Example log line the rules parse:
 - [`splunk/searches/`](splunk/searches/): the detection searches. Each writes hits to `index=alerts sourcetype=alert:mqtt` with rule ID, severity and description.
 
 See [`splunk/README.md`](splunk/README.md) for the rule table.
+
+<br/>
+
+<h2 align="center">Setup & Usage</h2>
 
 ## Setup
 
@@ -161,6 +115,10 @@ Paste any search from `splunk/searches/` into Splunk Search, or save it as a sch
 - **IoT edge monitoring:** low-overhead rule-based detection where ML pipelines are impractical.
 - **Research baseline:** an explainable reference to compare ML-based MQTT IDS approaches against.
 - **Detection engineering:** examples of R1 to R5 style correlation searches for Mosquitto logs.
+
+<br/>
+
+<h2 align="center">Results / Specs</h2>
 
 ## Results
 
@@ -220,22 +178,3 @@ The attack scripts generate traffic against a local lab broker only and refuse n
 **Muhammed Siyas K C**
 
 This project is for educational and research purposes.
-
----
-
-## 📊 Repo Vibes
-
-<div align="center">
-
-<img src="https://github-readme-stats.vercel.app/api/pin/?username=siyaskc&repo=mqtt-splunk-siem-security&title_color=FF6A00&text_color=FFE9B8&icon_color=FFEA00&bg_color=1B140C&border_color=FF6A00" alt="Repository card for mqtt-splunk-siem-security"/>
-<img src="https://github-readme-stats.vercel.app/api/top-langs/?username=siyaskc&layout=compact&langs_count=6&title_color=FF6A00&text_color=FFE9B8&bg_color=1B140C&border_color=FF6A00" alt="Top languages card"/>
-
-![Last commit](https://img.shields.io/github/last-commit/siyaskc/mqtt-splunk-siem-security?style=for-the-badge&color=FF6A00&labelColor=1B140C)
-![Repo size](https://img.shields.io/github/repo-size/siyaskc/mqtt-splunk-siem-security?style=for-the-badge&color=FFEA00&labelColor=1B140C)
-![Top language](https://img.shields.io/github/languages/top/siyaskc/mqtt-splunk-siem-security?style=for-the-badge&color=FF6A00&labelColor=1B140C)
-
-</div>
-
-Made by [Muhammed Siyas K C](https://github.com/siyaskc) · [Portfolio](https://siyas.vercel.app/)
-
-<img src="https://capsule-render.vercel.app/api?type=waving&section=footer&height=120&color=0:FFEA00,50:FFB000,100:FF6A00" width="100%" alt="Gradient wave footer"/>
