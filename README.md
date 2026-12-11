@@ -109,6 +109,12 @@ chmod +x scripts/*.sh
 
 Paste any search from `splunk/searches/` into Splunk Search, or save it as a scheduled or real-time alert.
 
+### Security notes
+
+- The lab uses no MQTT credentials and expects a loopback-only broker (the Mosquitto 2.x default when no `listener` is configured).
+- Before opening a network listener, set `allow_anonymous false`, add a `password_file` and enable TLS. Never commit the password file, private keys or Splunk HEC tokens.
+- Broker logs and packet captures can contain client IPs and identifiers. Keep them out of Git and sanitise screenshots before adding them.
+
 ## Use cases
 
 - **SOC training and demos:** a small, reproducible lab showing how broker logs become alerts.
@@ -168,6 +174,11 @@ Formal precision, recall, false-positive rate and latency measurements follow [`
 - Rule thresholds need calibration for each deployment.
 - Splunk Free limits ingestion volume.
 - Behaviour baselines can drift in production.
+
+## Known issues in the searches
+
+- **R1 and R5 treat `IP:port` as the source IP.** Each new connection therefore looks like a new source: R1 may not reach its per-source thresholds, and R5 can fire on ordinary reconnects from one host. The R5 screenshot shows this, with several `::1:<port>` values for one client.
+- **The R4 whitelist does not match the benign traffic script.** `benign_traffic.sh` publishes to `home/kitchen/temp`, `home/livingroom/humidity` and `factory/line1/status`, so R4 flags them as unauthorized.
 
 ## Ethical use
 

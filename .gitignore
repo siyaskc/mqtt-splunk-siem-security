@@ -1,5 +1,51 @@
+# --- Broker and Splunk credentials ---
+passwordfile
+*.passwd
+passwords.conf
+**/local/
+*.local.conf
+
+# --- Raw run output ---
+results/overhead/
+results/raw/
+
+# --- Secrets and credentials ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.cer
+*.pfx
+*.p12
+*.ppk
+id_rsa*
+id_ed25519*
+secrets.*
+*.secret
+credentials.json
+
+# --- Captures and logs ---
+*.pcap
+*.pcapng
+*.cap
+*.log
+
+# --- OS, editor, temp ---
 .DS_Store
 Thumbs.db
 *.swp
-*.log
-results/overhead/
+*.bak
+*.tmp
+.vscode/
+.idea/
+
+# --- VM and lab images ---
+*.vmdk
+*.qcow2
+*.ova
+*.ovf
+*.iso
+*.vmem
+*.vmsn
